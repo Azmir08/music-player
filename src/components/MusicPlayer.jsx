@@ -2,22 +2,74 @@ import { useEffect, useRef } from "react";
 import { useMusic } from "../hooks/useMusic";
 
 export const MusicPlayer = () => {
-  const { currentTrack, currentTime, formatTime, duration } = useMusic();
+  const {
+    currentTrack,
+    currentTime,
+    formatTime,
+    duration,
+    setDuration,
+    setCurrentTime,
+    nextTrack,
+    prevTrack,
+    isPlaying,
+    pause,
+    play,
+  } = useMusic();
   const audioRef = useRef(null);
+
+  const handleTimeChange = (e) => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    const newTime = parseFloat(e.target.value);
+    audio.currentTime = newTime;
+    setCurrentTime(newTime);
+  };
 
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
 
-    const handleLoadedMetadata = () => {};
+    if (isPlaying) {
+      audio.play().catch((err) => console.error(err));
+    } else {
+      audio.pause();
+    }
+  }, [isPlaying]);
 
-    const handleTimeUpdate = () => {};
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
 
-    const handleEnded = () => {};
-  }, []);
+    const handleLoadedMetadata = () => {
+      setDuration(audio.duration);
+    };
+
+    const handleTimeUpdate = () => {
+      setCurrentTime(audio.currentTime);
+    };
+
+    const handleEnded = () => {
+      nextTrack();
+    };
+
+    audio.addEventListener("loadedmetadata", handleLoadedMetadata);
+    audio.addEventListener("timeupdate", handleTimeUpdate);
+    audio.addEventListener("ended", handleEnded);
+
+    return () => {
+      audio.removeEventListener("loadedmetadata", handleLoadedMetadata);
+      audio.removeEventListener("timeupdate", handleTimeUpdate);
+      audio.removeEventListener("ended", handleEnded);
+    };
+  }, [setDuration, setCurrentTime, currentTrack]);
   return (
     <div className="music-player">
-      <audio ref={audioRef} preload="metadata" crossOrigin="anonymous" />
+      <audio
+        ref={audioRef}
+        src={currentTrack.url}
+        preload="metadata"
+        crossOrigin="anonymous"
+      />
 
       <div className="track-info">
         <h3 className="track-title">{currentTrack.title}</h3>
@@ -33,8 +85,28 @@ export const MusicPlayer = () => {
           step="0.1"
           value={currentTime || 0}
           className="progress-bar"
+          onChange={handleTimeChange}
         />
         <span className="time">{formatTime(duration)}</span>
+      </div>
+
+      <div className="controls">
+        <button className="control-btn" onClick={prevTrack}>
+          ⏮
+        </button>
+        <button
+          className="control-btn play-btn"
+          onClick={() => (isPlaying ? pause() : play())}
+        >
+          {isPlaying ? "⏸" : "▶"}
+        </button>
+        <button className="control-btn" onClick={nextTrack}>
+          ⏭
+        </button>
+      </div>
+
+      <div className="volume-container">
+        <span className="volume-icon"></span>
       </div>
     </div>
   );
